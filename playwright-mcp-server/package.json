@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "@playwright/mcp": "^0.0.26",
-    "playwright": "^1.44.0"
+    "@playwright/mcp": "0.0.26"
   }
 }
