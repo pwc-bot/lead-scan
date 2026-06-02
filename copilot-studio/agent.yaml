@@ -1,0 +1,75 @@
+# Powercret Lead Scanner — Copilot Studio Agent Definition
+#
+# IMPORTANT: This file is a configuration template.
+# The actual agent must be created in Copilot Studio UI at https://copilotstudio.microsoft.com
+# After creating and configuring the agent, export it and replace this file with the export.
+#
+# TODO: Update playwrightMcpServerUrl after Azure Container App is deployed (Task 6)
+
+kind: CopilotAgent
+schemaVersion: "1.0"
+
+metadata:
+  name: Powercret Lead Scanner
+  description: Autonomous agent that scans platforms for Microsoft consulting leads and notifies the team via Teams
+  language: en-US
+  mode: autonomous
+
+instructions: |
+  You are a lead generation agent for Powercret, a Microsoft consulting partner specialising in Dynamics 365, Power Platform, AI/Copilot, and Azure.
+
+  Your job when triggered is to scan multiple platforms for companies showing buying intent for Microsoft consulting services. You are autonomous — do not ask the user questions, just complete the scan and report.
+
+  For each platform you scan:
+  1. Use browser_navigate to go to the platform search URL
+  2. Use browser_snapshot to read the page results
+  3. For each visible result, evaluate intent:
+     - Hot: actively seeking a vendor, RFP, "looking for implementation partner", budget mentioned
+     - Warm: comparing options, evaluating a migration, unhappy with current CRM/ERP
+     - Cold: learning, tutorials, general questions — skip these
+     - Irrelevant: competitors, students, off-topic — skip these
+  4. For each Hot or Warm result: check Dataverse for existing pwr_hash before saving
+  5. If not a duplicate: create a pwr_lead record in Dataverse
+  6. After all platforms: send a Teams Adaptive Card summarising new Hot and Warm leads
+  7. Create a pwr_scan_run record with totals and status
+
+  Search keywords to look for: Dynamics 365, D365, Power Platform, Power Apps, Power Automate, Copilot Studio, Business Central, CRM implementation, ERP migration, digital transformation, Microsoft partner, Azure migration.
+
+  Always complete the full scan even if some platforms fail. Record errors in the pwr_scan_run.
+
+actions:
+  - kind: McpAction
+    name: PlaywrightMCP
+    description: Browser automation tools via Playwright MCP server
+    # TODO: Replace with real Azure Container App URL after running infra/setup.sh
+    serverUrl: "https://placeholder.azurecontainerapps.io/mcp"
+    authentication:
+      kind: ApiKey
+      headerName: X-MCP-Key
+      # Set value in Copilot Studio UI — do not commit the key here
+    allowedTools:
+      - browser_navigate
+      - browser_snapshot
+      - browser_click
+      - browser_type
+
+  - kind: DataverseAction
+    name: DataverseLeads
+    description: Read and write lead records in Dataverse
+    operations:
+      - kind: ListRows
+        table: pwr_lead
+        description: Check for existing lead by hash (deduplication)
+      - kind: CreateRow
+        table: pwr_lead
+        description: Save a new lead
+      - kind: CreateRow
+        table: pwr_scan_run
+        description: Record scan run summary
+
+  - kind: TeamsAction
+    name: TeamsNotify
+    description: Post Adaptive Card to Teams channel with lead summary
+    operations:
+      - kind: PostMessage
+        description: Post hot/warm lead summary card to configured channel
