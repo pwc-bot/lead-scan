@@ -5,10 +5,13 @@
 #
 # Prerequisites (configure in Azure DevOps before first run):
 #   1. Library variable group named "lead-scanner-vars" containing:
-#      - ACR_NAME          : Azure Container Registry name (e.g. pwrleadscan)
-#      - AZURE_SUBSCRIPTION: Azure service connection name in this DevOps project
-#   2. Docker registry service connection pointing to ACR
-#   3. Azure Resource Manager service connection for the Container App update
+#      - ACR_NAME               : Azure Container Registry name (e.g. pwrleadscan)
+#      - ACR_SERVICE_CONNECTION : Docker registry service connection name pointing to ACR (for Docker@2 task)
+#      - AZURE_ARM_CONNECTION   : Azure Resource Manager service connection name (for AzureCLI@2 task)
+#      - RG_NAME                : Resource group name (e.g. rg-powercret-leadscan)
+#      - APP_NAME               : Container App name (e.g. playwright-mcp)
+#   2. ACR_SERVICE_CONNECTION : Docker registry service connection name pointing to ACR (for Docker@2 task)
+#   3. AZURE_ARM_CONNECTION   : Azure Resource Manager service connection name (for AzureCLI@2 task)
 
 trigger:
   branches:
@@ -25,6 +28,12 @@ pool:
 
 variables:
   - group: lead-scanner-vars
+  # Variables in this group:
+  #   ACR_NAME               — Azure Container Registry name (e.g. pwrleadscan)
+  #   ACR_SERVICE_CONNECTION — Docker registry service connection (Project Settings > Service Connections > Docker Registry)
+  #   AZURE_ARM_CONNECTION   — Azure Resource Manager service connection (for az CLI tasks)
+  #   RG_NAME                — Resource group name (e.g. rg-powercret-leadscan)
+  #   APP_NAME               — Container App name (e.g. playwright-mcp)
 
 stages:
   - stage: Build
@@ -40,7 +49,7 @@ stages:
             inputs:
               command: buildAndPush
               repository: playwright-mcp
-              containerRegistry: $(AZURE_SUBSCRIPTION)
+              containerRegistry: $(ACR_SERVICE_CONNECTION)
               buildContext: playwright-mcp-server
               dockerfile: playwright-mcp-server/Dockerfile
               tags: |
@@ -54,20 +63,22 @@ stages:
     jobs:
       - job: UpdateContainerApp
         displayName: Update playwright-mcp Container App
+        timeoutInMinutes: 15
         steps:
           - checkout: none
 
           - task: AzureCLI@2
             displayName: Update Container App image
             inputs:
-              azureSubscription: $(AZURE_SUBSCRIPTION)
+              azureSubscription: $(AZURE_ARM_CONNECTION)
               scriptType: bash
               scriptLocation: inlineScript
+              failOnStderr: true
               inlineScript: |
                 echo "Updating playwright-mcp Container App to image tag: $(Build.BuildId)"
                 az containerapp update \
-                  --name playwright-mcp \
-                  --resource-group rg-powercret-leadscan \
-                  --image $(ACR_NAME).azurecr.io/playwright-mcp:$(Build.BuildId) \
+                  --name $(APP_NAME) \
+                  --resource-group $(RG_NAME) \
+                  --image $(ACR_NAME).azurecr.io/$(APP_NAME):$(Build.BuildId) \
                   --output none
                 echo "Container App updated successfully."

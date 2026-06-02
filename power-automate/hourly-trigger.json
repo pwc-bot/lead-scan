@@ -24,7 +24,7 @@
       "type": "Http",
       "inputs": {
         "method": "POST",
-        "uri": "https://placeholder-directline.botframework.com/v3/directline/conversations",
+        "uri": "https://directline.botframework.com/v3/directline/conversations",
         "headers": {
           "Content-Type": "application/json",
           "Authorization": "Bearer REPLACE_WITH_DIRECTLINE_TOKEN"
