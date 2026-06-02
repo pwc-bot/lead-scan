@@ -1,0 +1,209 @@
+# Scan All Platforms — Copilot Studio Autonomous Topic
+#
+# This topic is triggered by Power Automate (message: "start scan").
+# It scans 8 platforms using Playwright MCP, evaluates results with AI,
+# deduplicates via Dataverse, and sends a Teams summary.
+#
+# NOTE: This is a configuration template. Build this topic in the Copilot Studio
+# topic editor, then export and replace this file with the exported YAML.
+
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnIntent
+  intent: start scan
+  actions:
+
+    # --- Initialise variables ---
+    - kind: SetVariable
+      variable: scanStartTime
+      value: =System.DateTime.Now()
+
+    - kind: SetVariable
+      variable: hotCount
+      value: 0
+
+    - kind: SetVariable
+      variable: warmCount
+      value: 0
+
+    - kind: SetVariable
+      variable: totalFound
+      value: 0
+
+    - kind: SetVariable
+      variable: errors
+      value: =[]
+
+    # --- Define platform list ---
+    - kind: SetVariable
+      variable: platforms
+      value:
+        - name: linkedin
+          url: "https://www.linkedin.com/search/results/content/?keywords=Dynamics+365+implementation+partner&sortBy=date_posted"
+        - name: reddit
+          url: "https://www.reddit.com/r/Dynamics365+PowerPlatform+MSP/search/?q=implementation+partner+OR+consulting&sort=new"
+        - name: upwork
+          url: "https://www.upwork.com/search/jobs/?q=Dynamics+365+implementation&sort=recency"
+        - name: stackoverflow
+          url: "https://stackoverflow.com/questions/tagged/dynamics-crm?tab=newest"
+        - name: mstech
+          url: "https://techcommunity.microsoft.com/search#q=Dynamics%20365%20implementation%20partner&group=All"
+        - name: clutch
+          url: "https://clutch.co/it-services/erp/microsoft-dynamics"
+        - name: twitter
+          url: "https://twitter.com/search?q=%22Dynamics+365%22+OR+%22Power+Platform%22+partner&f=live"
+        - name: g2
+          url: "https://www.g2.com/products/microsoft-dynamics-365/reviews?sort=most_recent"
+
+    # --- Loop over platforms ---
+    - kind: ForEach
+      listVariable: platforms
+      itemVariable: currentPlatform
+      actions:
+
+        # Navigate to platform
+        - kind: InvokeMcpTool
+          action: PlaywrightMCP
+          tool: browser_navigate
+          inputs:
+            url: =currentPlatform.url
+          onError:
+            - kind: SetVariable
+              variable: errors
+              value: =Append(errors, { platform: currentPlatform.name, error: System.LastError })
+            - kind: Continue
+
+        # Take snapshot of page content
+        - kind: InvokeMcpTool
+          action: PlaywrightMCP
+          tool: browser_snapshot
+          outputs:
+            pageContent: snapshot
+
+        # AI evaluation — extract Hot/Warm leads from page content
+        - kind: GenerativeAI
+          prompt: |
+            You are reading search results from {{currentPlatform.name}}.
+            Page content: {{pageContent}}
+
+            Extract up to 10 results that show buying intent for Microsoft consulting
+            (Dynamics 365, Power Platform, Copilot, Azure, Business Central).
+
+            For each result return JSON:
+            {
+              "url": "...",
+              "title": "...",
+              "snippet": "... (max 400 chars)",
+              "author": "...",
+              "intent": "Hot|Warm",
+              "reasoning": "one sentence",
+              "recommended_service": "e.g. Dynamics 365 Sales"
+            }
+
+            Only return Hot or Warm results. Return empty array [] if none found.
+            Return valid JSON array only.
+          outputVariable: evaluatedResults
+
+        # Update total found counter
+        - kind: SetVariable
+          variable: totalFound
+          value: =totalFound + CountItems(evaluatedResults)
+
+        # --- Loop over evaluated results and save to Dataverse ---
+        - kind: ForEach
+          listVariable: evaluatedResults
+          itemVariable: currentResult
+          actions:
+
+            # Compute SHA-256 hash of URL for deduplication
+            - kind: SetVariable
+              variable: leadHash
+              value: =SHA256(currentResult.url)
+
+            # Check Dataverse for existing lead with same hash
+            - kind: InvokeConnectorAction
+              action: DataverseLeads
+              operation: ListRows
+              inputs:
+                table: pwr_lead
+                filter: "pwr_hash eq '{{leadHash}}'"
+              outputs:
+                existingLeads: rows
+
+            # Only save if not a duplicate
+            - kind: Condition
+              condition: =CountItems(existingLeads) = 0
+              actions:
+
+                - kind: InvokeConnectorAction
+                  action: DataverseLeads
+                  operation: CreateRow
+                  inputs:
+                    table: pwr_lead
+                    row:
+                      pwr_platform: =currentPlatform.name
+                      pwr_url: =currentResult.url
+                      pwr_title: =currentResult.title
+                      pwr_snippet: =currentResult.snippet
+                      pwr_author: =currentResult.author
+                      pwr_intent: =currentResult.intent
+                      pwr_reasoning: =currentResult.reasoning
+                      pwr_recommended_service: =currentResult.recommended_service
+                      pwr_discovered_on: =System.DateTime.Now()
+                      pwr_notified: false
+                      pwr_hash: =leadHash
+
+                - kind: Condition
+                  condition: =currentResult.intent = "Hot"
+                  actions:
+                    - kind: SetVariable
+                      variable: hotCount
+                      value: =hotCount + 1
+                  elseActions:
+                    - kind: SetVariable
+                      variable: warmCount
+                      value: =warmCount + 1
+
+    # --- Send Teams notification if any leads found ---
+    - kind: Condition
+      condition: =hotCount + warmCount > 0
+      actions:
+
+        - kind: InvokeConnectorAction
+          action: TeamsNotify
+          operation: PostMessage
+          inputs:
+            adaptiveCard:
+              type: AdaptiveCard
+              version: "1.4"
+              body:
+                - type: TextBlock
+                  text: "🔥 Lead Scanner — {{hotCount}} Hot, {{warmCount}} Warm — {{FormatDateTime(scanStartTime, 'dd MMM yyyy HH:mm')}} UTC"
+                  weight: Bolder
+                  size: Medium
+                - type: TextBlock
+                  text: "{{hotCount}} hot lead(s) and {{warmCount}} warm lead(s) saved to Dataverse."
+                  wrap: true
+                - type: ActionSet
+                  actions:
+                    - type: Action.OpenUrl
+                      title: View leads in Dataverse
+                      url: "https://make.powerapps.com"
+
+    # --- Write scan run summary record ---
+    - kind: InvokeConnectorAction
+      action: DataverseLeads
+      operation: CreateRow
+      inputs:
+        table: pwr_scan_run
+        row:
+          pwr_started_at: =scanStartTime
+          pwr_completed_at: =System.DateTime.Now()
+          pwr_leads_found: =totalFound
+          pwr_leads_new: =hotCount + warmCount
+          pwr_hot: =hotCount
+          pwr_warm: =warmCount
+          pwr_status: =If(CountItems(errors) = 0, "Success", "PartialFailure")
+          pwr_errors: =JSON(errors)
+
+    - kind: EndConversation
