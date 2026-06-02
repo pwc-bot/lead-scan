@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "_comment": "Power Automate flow: Lead Scanner Hourly Trigger. Import this into make.powerautomate.com or recreate manually following docs/setup/power-automate-flow.md",
+  "triggers": {
+    "Recurrence": {
+      "type": "Recurrence",
+      "recurrence": {
+        "frequency": "Hour",
+        "interval": 1
+      }
+    },
+    "manual": {
+      "type": "Request",
+      "kind": "Http",
+      "inputs": {
+        "schema": {}
+      },
+      "description": "HTTP trigger for on-demand manual runs"
+    }
+  },
+  "actions": {
+    "Send_message_to_Copilot_Studio_agent": {
+      "type": "Http",
+      "inputs": {
+        "method": "POST",
+        "uri": "https://placeholder-directline.botframework.com/v3/directline/conversations",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer REPLACE_WITH_DIRECTLINE_TOKEN"
+        },
+        "body": {
+          "locale": "en-US",
+          "text": "start scan"
+        }
+      },
+      "description": "Triggers the Powercret Lead Scanner Copilot Studio agent. Replace REPLACE_WITH_DIRECTLINE_TOKEN with the Direct Line secret from Copilot Studio > Settings > Channels > Direct Line"
+    }
+  }
+}
