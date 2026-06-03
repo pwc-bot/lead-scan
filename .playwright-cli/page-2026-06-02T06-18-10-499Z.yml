@@ -1,0 +1,33 @@
+- generic [ref=e5]:
+  - img "Organization background image" [ref=e6]
+  - generic [ref=e7]:
+    - generic [ref=e12]:
+      - generic [ref=e13]:
+        - img "Microsoft" [ref=e16]
+        - main [ref=e17]:
+          - generic [ref=e20]:
+            - heading "Sign in" [level=1] [ref=e24]
+            - generic [ref=e25]:
+              - alert
+              - generic [ref=e27]:
+                - textbox "Enter your email, phone, or Skype." [active] [ref=e28]:
+                  - /placeholder: Email, phone, or Skype
+                - textbox [ref=e29]
+            - generic [ref=e33]:
+              - generic [ref=e34]:
+                - text: No account?
+                - link "Create a Microsoft account" [ref=e35] [cursor=pointer]:
+                  - /url: https://login.live.com/oauth20_authorize.srf?scope=openid+profile+email+offline_access&response_type=code&client_id=51483342-085c-4d86-bf88-cf50c7252078&response_mode=form_post&redirect_uri=https%3a%2f%2flogin.microsoftonline.com%2fcommon%2ffederation%2foauth2msa&state=rQQIARAAhdG9TxphAIDxe0UQiVbEpnFpymAaU3t4d3BfJA6AKFCBFkG4W8zL3Xvywn3l7hAk6dLJxcStjUOHxqEhHUinfjh0aqKTHZo0Tg5t0tihTSfHxr-gy7P8xifkZ2NcLP7Ax8So5AIUNB5yrEJqbBOSCYEVySajcqSq8TyjMFwCiaoTCYUPP3-9-PJdL52s3z598-PpyyMwua3jXRRTLGMI7rU8z3aTy8sG7KCYbfWQA23bvcFl2PVa7wA4B-AnAMOxBYoWkcBpTZIXKZHkeciTgkKxpKBALsHyIkVT2sXYTDnV9VrMTSwHD9DfsaDmwB0Dmd6Rz0Z7BVvO5Ll8O9Uv12uJkiHjjarCFlclrzTQdRnTWK5KvY36FpYGxT1poBrFeqVd3sy7eYPW1fUsLpsuhnWWkhuFlhSv2E2GraFGWs-3LawYWx3YKOhS_AnWGtTKW9-05exAEw-ghy3TPfPdtWxkYjVqO5aGdRS1NE3HJtqGioJc95sPnI-Dq_E7QX84MO-LEov3KV8yGAyFiXkiSlyPg1f-SCj8nO8d5w8elT4e1551F-eIM_9yX8jVU1ytvvuY5kpSxi5uPXZ6mb1yThvgvugt1WpZOp4p9VPmzgqfpA8D4DAwdxaYMVyox9purOlYPRc5fwJgf4L4MPm_MS9CYBha6lKler8LBZkrm0hte1WVVvVaJ5NeU9tZqiCzarVQIeFmutkZhcBoClxMTYUmFB2r0IMRQH-aJq5vvT59f_LrYPQ7dzXzUOkWkJuIexYrWatcrlOpcqImd5tun6ngNZexs8Iu1-o7aae4MgoTl2Hicpa4no3uR4hhBND_AA2&estsfed=1&uaid=dad5c690e4d14e6cbc4714c9ace57d9e&signup=1&lw=1&fl=easi2&fci=a8f7a65c-f5ba-4859-b2d6-df772c264e9d
+                  - text: Create one!
+              - link "Can’t access your account?" [ref=e37] [cursor=pointer]:
+                - /url: "#"
+            - button "Next" [ref=e40] [cursor=pointer]
+      - button "Sign-in options" [ref=e46] [cursor=pointer]:
+        - generic [ref=e50]: Sign-in options
+    - contentinfo [ref=e51]:
+      - generic [ref=e52]:
+        - link "Terms of use" [ref=e53] [cursor=pointer]:
+          - /url: https://www.microsoft.com/en-US/servicesagreement/
+        - link "Privacy & cookies" [ref=e54] [cursor=pointer]:
+          - /url: https://privacy.microsoft.com/en-US/privacystatement
+        - button "Click here for troubleshooting information" [ref=e55] [cursor=pointer]: ...
